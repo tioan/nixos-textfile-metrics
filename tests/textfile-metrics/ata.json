@@ -1,0 +1,13 @@
+{
+  "ata_smart_data": { "self_test": { "status": { "value": 249 } } },
+  "ata_smart_self_test_log": {
+    "standard": {
+      "table": [
+        { "type": { "value": 1 }, "status": { "passed": true }, "lifetime_hours": 1200 },
+        { "type": { "value": 2 }, "status": { "passed": false }, "lifetime_hours": 1100 },
+        { "type": { "value": 129 }, "status": { "passed": false }, "lifetime_hours": 1000 },
+        { "type": { "value": 3 }, "status": { "passed": true }, "lifetime_hours": 900 }
+      ]
+    }
+  }
+}

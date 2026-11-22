@@ -1,0 +1,10 @@
+{
+  "nvme_self_test_log": {
+    "current_self_test_operation": { "value": 0 },
+    "table": [
+      { "self_test_code": { "value": 2 }, "self_test_result": { "value": 0 }, "power_on_hours": 500 },
+      { "self_test_code": { "value": 1 }, "self_test_result": { "value": 4 }, "power_on_hours": 400 },
+      { "self_test_code": { "value": 1 }, "self_test_result": { "value": 0 }, "power_on_hours": 300 }
+    ]
+  }
+}
