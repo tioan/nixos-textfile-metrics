@@ -1,7 +1,7 @@
 smart_selftest_running{device="ata-TEST"} 1
 smart_selftest_last_passed{device="ata-TEST",test="extended"} 0
-smart_selftest_last_power_on_hours{device="ata-TEST",test="extended"} 1100
+smart_selftest_last_power_on_seconds{device="ata-TEST",test="extended"} 3960000
 smart_selftest_last_passed{device="ata-TEST",test="other"} 1
-smart_selftest_last_power_on_hours{device="ata-TEST",test="other"} 900
+smart_selftest_last_power_on_seconds{device="ata-TEST",test="other"} 3240000
 smart_selftest_last_passed{device="ata-TEST",test="short"} 1
-smart_selftest_last_power_on_hours{device="ata-TEST",test="short"} 1200
+smart_selftest_last_power_on_seconds{device="ata-TEST",test="short"} 4320000

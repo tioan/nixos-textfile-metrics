@@ -1,0 +1,6 @@
+# HELP smart_selftest_running 1 while a SMART self-test runs on the disk.
+# TYPE smart_selftest_running gauge
+# HELP smart_selftest_last_passed 1 if the newest self-test of this type completed without error.
+# TYPE smart_selftest_last_passed gauge
+# HELP smart_selftest_last_power_on_seconds Power-on time of the disk at the newest self-test of this type.
+# TYPE smart_selftest_last_power_on_seconds gauge

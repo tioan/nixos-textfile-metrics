@@ -28,7 +28,7 @@
 # systemd is supposed to hold, so an alert can compare it with
 # node_exporter's watchdog collector:
 #
-#   <metricPrefix>hardware_watchdog_enabled{name="watchdog0"} 1
+#   <metricPrefix>hardware_watchdog_enabled{name="watchdog0"} 1   (with HELP and TYPE)
 #
 # Test: `kill -SEGV 1` freezes systemd; the host has to reset within one
 # timeout. `kill -STOP 1` does nothing (the kernel ignores SIGSTOP for
@@ -38,6 +38,7 @@
 let
   cfg = config.services.hardwareWatchdog;
   textfile = config.services.textfileMetrics;
+  name = "${textfile.metricPrefix}hardware_watchdog_enabled";
 in
 {
   imports = [ ./textfile-metrics.nix ];
@@ -88,7 +89,7 @@ in
     # this says which one systemd is supposed to hold. In the textfile root,
     # written by tmpfiles - a constant needs no writer of its own.
     systemd.tmpfiles.rules = lib.mkIf textfile.enable [
-      ''f+ ${textfile.directory}/hardware-watchdog.prom 0644 root root - ${textfile.metricPrefix}hardware_watchdog_enabled{name="${baseNameOf cfg.device}"} 1\n''
+      ''f+ ${textfile.directory}/hardware-watchdog.prom 0644 root root - # HELP ${name} Watchdog device systemd is configured to hold.\n# TYPE ${name} gauge\n${name}{name="${baseNameOf cfg.device}"} 1\n''
     ];
   };
 }

@@ -1,5 +1,5 @@
 smart_selftest_running{device="nvme-TEST"} 0
 smart_selftest_last_passed{device="nvme-TEST",test="extended"} 1
-smart_selftest_last_power_on_hours{device="nvme-TEST",test="extended"} 500
+smart_selftest_last_power_on_seconds{device="nvme-TEST",test="extended"} 1800000
 smart_selftest_last_passed{device="nvme-TEST",test="short"} 0
-smart_selftest_last_power_on_hours{device="nvme-TEST",test="short"} 400
+smart_selftest_last_power_on_seconds{device="nvme-TEST",test="short"} 1440000

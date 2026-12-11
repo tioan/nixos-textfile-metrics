@@ -26,7 +26,7 @@ Tested on NixOS 26.05 (x86_64-linux) with node_exporter 1.10.
 ```nix
 {
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-  inputs.textfile-metrics.url = "github:tioan/nixos-textfile-metrics/v0.1.0";
+  inputs.textfile-metrics.url = "github:tioan/nixos-textfile-metrics/v0.2.0";
   inputs.textfile-metrics.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { nixpkgs, textfile-metrics, ... }: {
@@ -165,7 +165,7 @@ Every job adds `<metricPrefix>state_metrics_last_success_timestamp_seconds{name}
 
 **unit-cgroup-metrics** (`services.unitCgroupMetrics.enable`): every 15 s, for each service in `system.slice`, `unit_cgroup_cpu_seconds_total{unit}`, `unit_cgroup_memory_bytes{unit}` (page cache included) and `unit_cgroup_memory_anon_bytes{unit}`. node_exporter's systemd collector knows unit states only, and prometheus-systemd-exporter measures the main process only. For a podman unit that is conmon, not the container.
 
-**disk-health** (`services.diskHealth.devices`, by-id paths): smartd with `-a` and staggered self-tests, short every Sunday at 03:00 + n h and extended monthly at 01:00 on day 1 + n, where n is the disk's position in the list. Also smartctl_exporter on loopback. The self-test log, which smartctl_exporter does not export, becomes `smart_selftest_running{device}`, `smart_selftest_last_passed{device,test}` and `smart_selftest_last_power_on_hours{device,test}`, hourly. The access to raw devices follows nixpkgs' smartctl exporter module.
+**disk-health** (`services.diskHealth.devices`, by-id paths): smartd with `-a` and staggered self-tests, short every Sunday at 03:00 + n h and extended monthly at 01:00 on day 1 + n, where n is the disk's position in the list. Also smartctl_exporter on loopback. The self-test log, which smartctl_exporter does not export, becomes `smart_selftest_running{device}`, `smart_selftest_last_passed{device,test}` and `smart_selftest_last_power_on_seconds{device,test}` (power-on time in seconds), hourly. The access to raw devices follows nixpkgs' smartctl exporter module.
 
 **fwupd-metrics** (`services.fwupdMetrics.enable`): enables fwupd. After every metadata refresh it writes `fwupd_updates_available{device,current,latest}` and `fwupd_updates_check_timestamp_seconds`. It never installs anything: whether firmware is flashed, for example with Secure Boot or TPM-bound disk encryption in play, stays a decision made at the console.
 

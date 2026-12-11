@@ -8,7 +8,11 @@
 #   failed and foreign requests ignored, the 24 h window, a missing log
 #   skipped, the metric prefix applied;
 # - disk-health.nix's smartd schedule: one short-test hour and one
-#   extended-test day per disk, in list order.
+#   extended-test day per disk, in list order;
+# - promtool check metrics over what the writers put in a .prom file:
+#   disk-health's HELP/TYPE with the parser output for both disks, the
+#   hardware-watchdog marker as tmpfiles writes it, and the s3 parser's
+#   output.
 #
 # `modules` is the directory holding the collection's modules.
 { pkgs, modules }:
@@ -36,6 +40,24 @@ let
       ];
     }).config.services.smartd.devices;
 
+  # hardware-watchdog's tmpfiles rule; the file's content is everything
+  # after the age field, with tmpfiles' C escapes.
+  watchdogRule =
+    lib.findFirst (lib.hasInfix "/hardware-watchdog.prom ") null
+      (import (pkgs.path + "/nixos/lib/eval-config.nix") {
+        system = "x86_64-linux";
+        modules = [
+          (modules + "/default.nix")
+          {
+            services.textfileMetrics = {
+              enable = true;
+              metricPrefix = "test_";
+            };
+            services.hardwareWatchdog.enable = true;
+          }
+        ];
+      }).config.systemd.tmpfiles.rules;
+
   expectedSmartd = [
     {
       device = "/dev/disk/by-id/ata-FIRST";
@@ -55,7 +77,9 @@ pkgs.runCommand "textfile-metrics-parsers"
     nativeBuildInputs = [
       pkgs.jq
       pkgs.diffutils
+      pkgs.prometheus.cli
     ];
+    inherit watchdogRule;
   }
   ''
     set -euo pipefail
@@ -65,6 +89,15 @@ pkgs.runCommand "textfile-metrics-parsers"
       jq -r --arg d "$k-TEST" -f ${modules + "/smart-selftest.jq"} ${./textfile-metrics}/$k.json > $k.out
       diff -u ${./textfile-metrics}/$k.prom $k.out
     done
+    cat ${modules + "/smart-selftest-help.prom"} ata.out nvme.out > disk-health.prom
+    promtool check metrics < disk-health.prom
+
+    echo "hardware-watchdog"
+    # f+ <path> <mode> <user> <group> <age> <content>
+    printf '%b' "$(printf '%s' "$watchdogRule" | cut -d' ' -f7-)" > watchdog.prom
+    cat watchdog.prom
+    grep -qx 'test_hardware_watchdog_enabled{name="watchdog0"} 1' watchdog.prom
+    promtool check metrics < watchdog.prom
 
     echo "s3-upload-metrics"
     # Combined format, as nginx writes it.
@@ -101,6 +134,7 @@ pkgs.runCommand "textfile-metrics-parsers"
     last=$(sed -n 's/^test_s3_last_new_object_timestamp_seconds{bucket="restic"} //p' s3.out)
     age=$(( $(date +%s) - last ))
     [ "$age" -ge 3600 ] && [ "$age" -lt 3700 ]
+    promtool check metrics < s3.out
 
     touch $out
   ''

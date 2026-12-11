@@ -29,7 +29,7 @@
 #
 #   smart_selftest_running{device}                      1 while a test runs
 #   smart_selftest_last_passed{device,test}             1 = completed without error
-#   smart_selftest_last_power_on_hours{device,test}     power-on hours of that test
+#   smart_selftest_last_power_on_seconds{device,test}   power-on time of that test
 #
 # test is short/extended/other. last_passed is 0 for aborted tests too (a
 # reboot during a long test, for instance) - the journal says which.
@@ -120,12 +120,7 @@ in
       # healthy disk; a disk that does not answer is left out, not a failed
       # run (the script used to run without errexit).
       script = ''
-        echo "# HELP smart_selftest_running 1 while a SMART self-test runs on the disk."
-        echo "# TYPE smart_selftest_running gauge"
-        echo "# HELP smart_selftest_last_passed 1 if the newest self-test of this type completed without error."
-        echo "# TYPE smart_selftest_last_passed gauge"
-        echo "# HELP smart_selftest_last_power_on_hours Power-on hours at the newest self-test of this type."
-        echo "# TYPE smart_selftest_last_power_on_hours gauge"
+        cat ${./smart-selftest-help.prom}
         for dev in ${lib.escapeShellArgs cfg.devices}; do
           smartctl -j -c -l selftest "$dev" 2>/dev/null \
             | jq -r --arg d "$(basename "$dev")" -f ${./smart-selftest.jq} || true
