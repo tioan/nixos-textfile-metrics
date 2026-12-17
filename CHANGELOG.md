@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0 – 2026-12-17
+
+- Directories below `writers/` that are not in `directories` (a removed writer's) are now deleted at boot and on switch by `textfile-metrics-prune.service`, so their series no longer stay in node_exporter. Anything else that writes there has to declare its directory.
+
 ## v0.2.0 – 2026-12-12
 
 **Breaking:** metric names follow the [Prometheus naming conventions](https://prometheus.io/docs/practices/naming/).

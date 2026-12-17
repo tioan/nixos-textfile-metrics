@@ -8,6 +8,10 @@
 #   <directory>/writers/<name>/*.prom  one directory per writer, owned by the
 #                                      writer's user, 0755
 #
+# A directory below writers/ that no configuration declares any more is
+# removed at boot and on switch (textfile-metrics-prune.service): node_exporter
+# would otherwise serve the last values of a removed writer for ever.
+#
 # node_exporter reads both: the textfile flag is repeatable and takes a glob
 # (node_exporter >= 1.8). A writer's user owns only its own directory and
 # its unit sees the filesystem read-only apart from it (ProtectSystem=strict
@@ -315,6 +319,16 @@ let
     )
   );
 
+  # Everything below writers/ belongs to this module, so what is not
+  # declared is left over from a removed writer.
+  pruneWriters = pkgs.writeShellScript "textfile-metrics-prune" ''
+    set -euo pipefail
+    find ${lib.escapeShellArg writersRoot} -mindepth 1 -maxdepth 1 -type d \
+      ${
+        lib.concatMapStrings (n: "! -name ${lib.escapeShellArg n} ") (lib.attrNames cfg.directories)
+      }-print -exec rm -rf -- {} +
+  '';
+
   userOf = name: w: if w.user == null then name else w.user;
 
   mkWriterService =
@@ -420,6 +434,25 @@ in
           "--collector.textfile.directory=${cfg.directory}"
           "--collector.textfile.directory=${writersRoot}/*"
         ];
+
+        # The declared names are part of the script, so a switch that
+        # removes a writer changes the unit and runs it again.
+        systemd.services.textfile-metrics-prune = {
+          description = "Remove the directories of removed textfile writers";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "systemd-tmpfiles-setup.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = pruneWriters;
+          };
+          hardening = {
+            enable = true;
+            level = "strict";
+            # The directories belong to the (removed) writers' users.
+            capabilities = [ "CAP_DAC_OVERRIDE" ];
+            writablePaths = [ "-${writersRoot}" ];
+          };
+        };
 
         systemd.tmpfiles.settings."10-textfile-metrics" = {
           # Root-owned and world-readable: node_exporter reads it as its own
