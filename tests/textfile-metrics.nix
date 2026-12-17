@@ -23,6 +23,13 @@ pkgs.testers.runNixOSTest {
     services.textfileMetrics.metricPrefix = "test_";
     environment.systemPackages = [ pkgs.curl ];
 
+    # A writer that exists only here: switching back removes it again.
+    system.switch.enable = true;
+    specialisation.with-gone.configuration.services.textfileMetrics.writers.gone = {
+      script = ''echo "textfile_test_gone 1"'';
+      timer = null;
+    };
+
     # The well-behaved writer, started by the test only.
     services.textfileMetrics.writers.good = {
       script = ''
@@ -164,6 +171,23 @@ pkgs.testers.runNixOSTest {
         machine.succeed("systemd-tmpfiles --remove")
         machine.fail("test -e ${dir}/good.prom")
         assert "textfile_test_value 1" not in metrics()
+
+    with subtest("a removed writer's directory and series are gone"):
+        # A switch starts new units only once the targets wanting them are up.
+        machine.wait_for_unit("multi-user.target")
+        base = machine.succeed("readlink -f /run/current-system").strip()
+        machine.succeed(f"{base}/specialisation/with-gone/bin/switch-to-configuration test")
+        machine.wait_until_succeeds("test -f ${dir}/writers/gone/gone.prom")
+        assert "textfile_test_gone 1" in metrics()
+        machine.succeed("install -d -m 0755 -o nobody ${dir}/writers/never-declared")
+        machine.succeed("install -m 0644 -o nobody /dev/null ${dir}/writers/never-declared/.x.tmp")
+
+        machine.succeed(f"{base}/bin/switch-to-configuration test")
+        machine.wait_until_fails("test -e ${dir}/writers/gone")
+        machine.fail("test -e ${dir}/writers/never-declared")
+        machine.succeed("grep -qx 'textfile_test_value 42' ${dir}/writers/good/good.prom")
+        machine.wait_for_open_port(9100)
+        assert "textfile_test_gone" not in metrics()
 
     with subtest("no textfile errors"):
         assert "node_textfile_scrape_error 0" in metrics()

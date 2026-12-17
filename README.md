@@ -95,6 +95,8 @@ Tested on NixOS 26.05 (x86_64-linux) with node_exporter 1.10.
 | `directories.<name>` | | just a writer directory, for a long-running unit defined elsewhere; its `execStartPre` creates the directory before tmpfiles has run, its `path` goes into the unit's `ReadWritePaths` |
 | `writeProm` | (read-only) | `write-prom <file> <command...>`: runs the command and writes its stdout to the file atomically |
 
+Everything below `writers/` belongs to the module: `textfile-metrics-prune.service` deletes, at boot and on switch, each directory there that is not in `directories` (every writer is), so a removed writer's series disappear with it.
+
 A writer:
 
 | Option | Default | Meaning |
